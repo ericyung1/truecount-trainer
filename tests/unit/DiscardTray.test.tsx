@@ -18,27 +18,36 @@ describe('DiscardTray', () => {
     expect(svg).toBeTruthy()
   })
 
-  it('displays correct deck information', () => {
+  it('displays correct deck information when showLabel is true', () => {
     const { container } = render(
-      <DiscardTray totalDecks={6} decksDiscarded={3.25} />
+      <DiscardTray totalDecks={6} decksDiscarded={3.25} showLabel={true} />
     )
     
     const text = container.textContent
     expect(text).toContain('3.25 / 6 decks')
   })
 
-  it('handles zero discarded decks', () => {
+  it('hides deck information by default', () => {
     const { container } = render(
-      <DiscardTray totalDecks={6} decksDiscarded={0} />
+      <DiscardTray totalDecks={6} decksDiscarded={3.25} />
+    )
+    
+    const text = container.textContent
+    expect(text).not.toContain('3.25 / 6 decks')
+  })
+
+  it('handles zero discarded decks with label', () => {
+    const { container } = render(
+      <DiscardTray totalDecks={6} decksDiscarded={0} showLabel={true} />
     )
     
     const text = container.textContent
     expect(text).toContain('0.00 / 6 decks')
   })
 
-  it('handles maximum discarded decks', () => {
+  it('handles maximum discarded decks with label', () => {
     const { container } = render(
-      <DiscardTray totalDecks={6} decksDiscarded={5.75} />
+      <DiscardTray totalDecks={6} decksDiscarded={5.75} showLabel={true} />
     )
     
     const text = container.textContent
@@ -60,7 +69,7 @@ describe('DiscardTray', () => {
 
   it('handles fractional deck values correctly', () => {
     const { container } = render(
-      <DiscardTray totalDecks={6} decksDiscarded={2.25} />
+      <DiscardTray totalDecks={6} decksDiscarded={2.25} showLabel={true} />
     )
     
     // Should render without errors and show correct label

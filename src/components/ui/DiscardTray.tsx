@@ -4,12 +4,14 @@ interface DiscardTrayProps {
   totalDecks: number
   decksDiscarded: number
   className?: string
+  showLabel?: boolean
 }
 
 export const DiscardTray: React.FC<DiscardTrayProps> = ({ 
   totalDecks, 
   decksDiscarded, 
-  className = '' 
+  className = '',
+  showLabel = false
 }) => {
   // Calculate the height of the card stack as a percentage
   const stackHeightPercent = Math.max(0, Math.min(100, (decksDiscarded / totalDecks) * 100))
@@ -31,8 +33,8 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
         width={width} 
         height={height} 
         viewBox={`0 0 ${width} ${height}`}
-        className="drop-shadow-lg"
-        style={{ maxWidth: '100%', height: 'auto' }}
+        className="drop-shadow-lg w-full max-w-sm md:max-w-md"
+        style={{ height: 'auto' }}
       >
         {/* Gradient definitions */}
         <defs>
@@ -179,14 +181,16 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
         )}
         
         {/* Tray label (optional) */}
-        <text 
-          x={width / 2} 
-          y={height - 5} 
-          textAnchor="middle" 
-          className="text-xs fill-gray-500 font-mono"
-        >
-          {decksDiscarded.toFixed(2)} / {totalDecks} decks
-        </text>
+        {showLabel && (
+          <text 
+            x={width / 2} 
+            y={height - 5} 
+            textAnchor="middle" 
+            className="text-xs fill-gray-500 font-mono"
+          >
+            {decksDiscarded.toFixed(2)} / {totalDecks} decks
+          </text>
+        )}
       </svg>
     </div>
   )
