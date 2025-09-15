@@ -15,15 +15,15 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 }) => {
   // ---------- VIEWBOX ----------
   const W = 420
-  const H = 400
+  const H = 420
 
   // ---------- GEOMETRY (shallow wedge shape like reference photo) ----------
   const tray = {
-    x: 110,             // centered
-    yTop: 140,          // lower starting point
+    x: W/2 - 100,       // perfectly centered horizontally
+    yTop: 120,          // slightly higher to accommodate taller walls
     width: 200,         // wider for more horizontal look
     depth: 45,          // much shallower depth
-    height: 140,        // much shorter height - more horizontal
+    height: 180,        // taller walls to hold 6 decks visually
     wall: { fillOp: 0.08, strokeOp: 0.55, strokeW: 1.8 },
   }
   const yBottom = tray.yTop + tray.height
@@ -45,7 +45,7 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 
   // ---------- CARD STACK ----------
   const pct = Math.max(0, Math.min(1, decksDiscarded / Math.max(1, totalDecks)))
-  const headroom = 30           // much less headroom for shallow tray
+  const headroom = 35           // headroom for taller walls
   const stackMax = tray.height - headroom
   const stackH   = pct * stackMax
   const inset    = 8            // smaller inset for proportions
@@ -130,18 +130,19 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
           `}</style>
         </defs>
 
-        {/* Everything shares one transform so the base & shadow never separate */}
+        {/* Perfectly horizontal shadow - outside transform */}
+        <ellipse
+          cx={W / 2}
+          cy={H - 45}
+          rx="130"
+          ry="18"
+          fill="black"
+          opacity="0.22"
+          filter="url(#softShadow)"
+        />
+
+        {/* Transformed tray and base */}
         <g transform={transform}>
-          {/* Floor shadow, anchored to base bottom centroid */}
-          <ellipse
-            cx={shadowCx}
-            cy={shadowCy + 12}
-            rx="120"
-            ry="20"
-            fill="black"
-            opacity="0.25"
-            filter="url(#softShadow)"
-          />
 
           {/* BASE */}
           <g id="base">
@@ -195,7 +196,7 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
             d={`M${topFL} L${topFR} L${topFR[0]} ${Math.min(ctFL[1]-depthRise-1, tray.yTop+40)} L${topFL[0]} ${Math.min(ctFL[1]-depthRise-5, tray.yTop+25)} Z`}
             className="acrylic-fill" opacity="0.08"
           />
-        </g>
+        </g> {/* End transformed group */}
 
         {showLabel && (
           <text x={W / 2} y={H - 8} textAnchor="middle" className="text-[10px] fill-gray-400 font-mono">
