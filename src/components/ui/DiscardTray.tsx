@@ -15,29 +15,25 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 }) => {
   // ---------- VIEWBOX ----------
   const W = 420
-  const H = 420
+  const H = 460
 
-  // ---------- GEOMETRY (shallow wedge shape like reference photo) ----------
+  // ---------- GEOMETRY ----------
   const tray = {
-    x: W/2 - 100,       // perfectly centered horizontally
-    yTop: 120,          // slightly higher to accommodate taller walls
-    width: 200,         // wider for more horizontal look
-    depth: 45,          // much shallower depth
-    height: 180,        // taller walls to hold 6 decks visually
+    x: W / 2 - 200 / 2,
+    yTop: 120,               // moved up to accommodate taller walls
+    width: 200,
+    depth: 45,
+    height: 260,             // taller walls to hold more decks
     wall: { fillOp: 0.08, strokeOp: 0.55, strokeW: 1.8 },
   }
   const yBottom = tray.yTop + tray.height
-
-  // Subtle perspective - more like reference photo
   const depthRise = 25
 
-  // Top rim (mirrored - depth now goes to the left)
   const topFL: [number, number] = [tray.x - tray.depth, tray.yTop - depthRise]
   const topFR: [number, number] = [tray.x, tray.yTop]
   const topBR: [number, number] = [tray.x + tray.width, tray.yTop]
   const topBL: [number, number] = [tray.x + tray.width - tray.depth, tray.yTop - depthRise]
 
-  // Bottom footprint (mirrored - directly under top; same X, +height in Y and with rise applied)
   const botFL: [number, number] = [tray.x - tray.depth, yBottom - depthRise]
   const botFR: [number, number] = [tray.x, yBottom]
   const botBR: [number, number] = [tray.x + tray.width, yBottom]
@@ -45,10 +41,10 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 
   // ---------- CARD STACK ----------
   const pct = Math.max(0, Math.min(1, decksDiscarded / Math.max(1, totalDecks)))
-  const headroom = 35           // headroom for taller walls
+  const headroom = 50           // more headroom for taller walls
   const stackMax = tray.height - headroom
   const stackH   = pct * stackMax
-  const inset    = 8            // smaller inset for proportions
+  const inset    = 8
 
   const cardTopFrontY = yBottom - stackH
 
@@ -62,9 +58,9 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   const cbBR: [number, number] = [ctBR[0], ctBR[1] + stackH]
   const cbBL: [number, number] = [ctBL[0], ctBL[1] + stackH]
 
-  // ---------- BASE (attached; no lift) ----------
-  const baseThick = 20          // thinner base for shallow look
-  const baseMarginFront = 8     // smaller margins
+  // ---------- BASE ----------
+  const baseThick = 20
+  const baseMarginFront = 8
   const baseMarginRight = 6
 
   const bTopFL: [number, number] = [botFL[0] - baseMarginRight, botFL[1]]
@@ -77,17 +73,32 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   const bBotBR: [number, number] = [bTopBR[0], bTopBR[1] + baseThick]
   const bBotBL: [number, number] = [bTopBL[0], bTopBL[1] + baseThick]
 
-  // Shadow anchor = centroid of bottom base quad
-  const shadowCx =
-    (bBotFL[0] + bBotFR[0] + bBotBR[0] + bBotBL[0]) / 4
-  const shadowCy =
-    (bBotFL[1] + bBotFR[1] + bBotBR[1] + bBotBL[1]) / 4 + 2
+  // The geometric base bottom (pre-transform)
+  const baseBottomY = Math.max(bBotFL[1], bBotFR[1], bBotBR[1], bBotBL[1])
 
-  // ---------- GLOBAL "PERSPECTIVE" TRANSFORM ----------
-  // Subtle perspective like reference photo
-  const skewY = -8              // much less skew
-  const scaleY = 0.92           // less compression
-  const transform = `skewY(${skewY}) scale(1, ${scaleY})`
+  // ---------- PERSPECTIVE / POSITION ----------
+  const skewY = -8
+  const scaleY = 0.92
+
+  // Move BOTH the tray and the shadow closer to the "Running Count" (downwards).
+  // Increase/decrease this to taste (try 40–70).
+  const Y_OFFSET = 48
+
+  // compensate x-shift introduced by skew around a reference y
+  const ky = Math.tan((Math.PI / 180) * skewY)
+  const yRef = H / 2
+  const xComp = -ky * yRef
+
+  // This transform applies to the tray/base/cards group.
+  // IMPORTANT: translate happens BEFORE scale, so final y' = scaleY * (y + Y_OFFSET)
+  const innerTransform = `translate(${xComp}, ${Y_OFFSET}) skewY(${skewY}) scale(1, ${scaleY})`
+
+  // Shadow should sit right under the transformed base:
+  // baseBottomY' = scaleY * (baseBottomY + Y_OFFSET)
+  // Note: shadow filter has feOffset dy="4", so we need to compensate
+  const SHADOW_FILTER_OFFSET = 4  // from feOffset dy="4" in the filter
+  const SHADOW_GAP = -8   // even more negative gap to push tray lower into shadow
+  const shadowCY = scaleY * (baseBottomY + Y_OFFSET) + SHADOW_GAP - SHADOW_FILTER_OFFSET
 
   return (
     <div className={`flex justify-center ${className}`}>
@@ -99,7 +110,6 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
         style={{ height: 'auto' }}
       >
         <defs>
-          {/* Soft floor shadow */}
           <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b" />
             <feOffset dy="4" result="o" />
@@ -107,13 +117,11 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
             <feMerge><feMergeNode in="o" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
 
-          {/* Base shading */}
           <linearGradient id="baseShade" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#1b1b1b" />
             <stop offset="100%" stopColor="#0a0a0a" />
           </linearGradient>
 
-          {/* Card patterns */}
           <pattern id="cardBackPattern" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
             <rect width="8" height="8" fill="#df2f2f" />
             <path d="M0 4H8 M4 0V8" stroke="#fff" strokeWidth="1" opacity="0.95" />
@@ -130,64 +138,52 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
           `}</style>
         </defs>
 
-        {/* Perfectly horizontal shadow - outside transform */}
+        {/* HORIZONTAL shadow, aligned to the transformed base */}
         <ellipse
           cx={W / 2}
-          cy={H - 45}
-          rx="130"
-          ry="18"
+          cy={shadowCY}
+          rx={155}
+          ry={24}
           fill="black"
-          opacity="0.22"
+          opacity="0.25"
           filter="url(#softShadow)"
         />
 
-        {/* Transformed tray and base */}
-        <g transform={transform}>
-
+        {/* Tray, base, cards (skewed/scaled together) */}
+        <g transform={innerTransform}>
           {/* BASE */}
           <g id="base">
-            {/* top face */}
             <path d={`M${bTopFL} L${bTopFR} L${bTopBR} L${bTopBL} Z`} fill="url(#baseShade)" />
-            {/* front face */}
             <path d={`M${bTopFL} L${bTopFR} L${bBotFR} L${bBotFL} Z`} fill="#101010" />
-            {/* right face */}
             <path d={`M${bTopFR} L${bTopBR} L${bBotBR} L${bBotFR} Z`} fill="#0c0c0c" />
-            {/* left/back face for thickness */}
             <path d={`M${bTopBL} L${bTopFL} L${bBotFL} L${bBotBL} Z`} fill="#0c0c0c" />
           </g>
 
-          {/* TRAY (acrylic) */}
-          <g id="tray">
-            {/* Front wall (now right side) */}
-            <path className="acrylic-fill acrylic-stroke"
-              d={`M${topFR} L${topBR} L${botBR} L${botFR} Z`} />
-            {/* Left wall (now the deep side) */}
-            <path className="acrylic-fill acrylic-stroke"
-              d={`M${topFL} L${topFR} L${botFR} L${botFL} Z`} />
-            {/* Back edge hint + top rim (mirrored, photo-like) */}
-            <path d={`M${topBR} L${topBL}`} className="rim-stroke" opacity="0.38"/>
-            <path d={`M${topFL} L${topFR} L${topBR} L${topBL} Z`} className="rim-stroke"/>
-
-            {/* Interior refraction lines (mirrored) - subtle for shallow tray */}
-            <path d={`M${tray.x + 25} ${tray.yTop} L${tray.x + 25} ${yBottom - 4}`} className="acrylic-stroke" opacity="0.18" />
-            <path d={`M${tray.x + tray.width - 25} ${tray.yTop} L${tray.x + tray.width - 25} ${yBottom - 3}`} className="acrylic-stroke" opacity="0.18" />
+          {/* BACK GLASS (behind cards) */}
+          <g id="back-glass">
+            <path d={`M${topBR} L${topBL}`} className="rim-stroke" opacity="0.38" />
+            <path d={`M${tray.x + 25} ${tray.yTop} L${tray.x + 25} ${yBottom - 4}`} className="acrylic-stroke" opacity="0.14" />
+            <path d={`M${tray.x + tray.width - 25} ${tray.yTop} L${tray.x + tray.width - 25} ${yBottom - 3}`} className="acrylic-stroke" opacity="0.14" />
           </g>
 
           {/* CARDS */}
           {decksDiscarded > 0 && (
             <g id="cards">
-              {/* Top plane */}
               <polygon fill="url(#cardBackPattern)" points={`${ctFL} ${ctFR} ${ctBR} ${ctBL}`} />
-              {/* Front face (now right side) */}
               <path fill="url(#edgeStripes)" d={`M${ctFR} L${ctBR} L${cbBR} L${cbFR} Z`} />
-              {/* Left face (now the deep side) */}
               <path fill="url(#edgeStripes)" d={`M${ctFL} L${ctFR} L${cbFR} L${cbFL} Z`} />
-              {/* Subtle bevel highlight */}
-              <polyline points={`${ctFR} L${ctFL} L${ctBL}`} className="rim-stroke" opacity="0.32"/>
+              <polyline points={`${ctFR} ${ctFL} ${ctBL}`} className="rim-stroke" opacity="0.32" />
             </g>
           )}
 
-          {/* Upper acrylic band above cards for depth (mirrored) - subtle for shallow tray */}
+          {/* FRONT / SIDE GLASS (over the cards) */}
+          <g id="front-glass">
+            <path className="acrylic-fill acrylic-stroke" d={`M${topFR} L${topBR} L${botBR} L${botFR} Z`} />
+            <path className="acrylic-fill acrylic-stroke" d={`M${topFL} L${topFR} L${botFR} L${botFL} Z`} />
+            <path d={`M${topFL} L${topFR} L${topBR} L${topBL} Z`} className="rim-stroke" />
+          </g>
+
+          {/* upper acrylic bands */}
           <path
             d={`M${topFR} L${topBR} L${topBR[0]} ${Math.min(ctFR[1]-4, tray.yTop+35)} L${topFR[0]} ${Math.min(ctFR[1]-4, tray.yTop+35)} Z`}
             className="acrylic-fill" opacity="0.06"
@@ -196,7 +192,7 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
             d={`M${topFL} L${topFR} L${topFR[0]} ${Math.min(ctFL[1]-depthRise-1, tray.yTop+40)} L${topFL[0]} ${Math.min(ctFL[1]-depthRise-5, tray.yTop+25)} Z`}
             className="acrylic-fill" opacity="0.08"
           />
-        </g> {/* End transformed group */}
+        </g>
 
         {showLabel && (
           <text x={W / 2} y={H - 8} textAnchor="middle" className="text-[10px] fill-gray-400 font-mono">

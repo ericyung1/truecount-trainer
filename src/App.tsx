@@ -84,8 +84,8 @@ function App() {
                   onChange={(e) => setPrecision(parseFloat(e.target.value) as Precision)}
                   className="w-full bg-gray-700 rounded px-2 py-1 text-sm"
                 >
-                  <option value={0.5}>0.5 decks (3.5, 4.0, 4.5)</option>
-                  <option value={0.25}>0.25 decks (3.25, 3.5, 3.75)</option>
+                  <option value={0.5}>0.5 decks</option>
+                  <option value={0.25}>0.25 decks</option>
                 </select>
               </div>
               

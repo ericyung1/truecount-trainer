@@ -33,11 +33,12 @@ function generateRunningCount(): number {
 /**
  * Generate decks discarded based on precision, ensuring minimum remaining
  * @param precision - Deck precision (0.5 or 0.25)
- * @returns Valid decks discarded value
+ * @returns Valid decks discarded value (minimum = precision, never 0)
  */
 function generateDecksDiscarded(precision: Precision): number {
   const maxDiscarded = TOTAL_DECKS - MIN_REMAINING_DECKS
-  return generatePrecisionNumber(0, maxDiscarded, precision)
+  // Start from precision (0.25 or 0.5) instead of 0 to ensure minimum display
+  return generatePrecisionNumber(precision, maxDiscarded, precision)
 }
 
 /**
