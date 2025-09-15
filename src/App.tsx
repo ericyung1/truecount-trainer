@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react'
-import { DiscardTray } from './components/ui/DiscardTray'
+import React, { useEffect, useCallback } from 'react'
+import { DiscardTray, ModeSelector, Timer } from './components/ui'
 import { Button } from './components/ui/Button'
 import { generateGameRound } from './core/domain/roundGenerator'
 import { validateAnswer } from './core/domain/gameLogic'
-import type { GameRound, Precision } from './core/types'
+import { useGameStore, useSettingsStore, useStatsStore } from './stores'
 
 // Settings icon component
 const SettingsIcon = () => (
@@ -14,33 +14,48 @@ const SettingsIcon = () => (
 )
 
 function App() {
-  const [currentRound, setCurrentRound] = useState<GameRound | null>(null)
-  const [userAnswer, setUserAnswer] = useState('')
-  const [feedback, setFeedback] = useState<{ isCorrect: boolean; message: string } | null>(null)
-  const [showSettings, setShowSettings] = useState(false)
+  // Store hooks - use individual selectors to avoid re-renders
+  const mode = useGameStore((state) => state.mode)
+  const currentRound = useGameStore((state) => state.currentRound)
+  const userAnswer = useGameStore((state) => state.userAnswer)
+  const isGameActive = useGameStore((state) => state.isGameActive)
+  const timeRemaining = useGameStore((state) => state.timeRemaining)
+  const roundsCompleted = useGameStore((state) => state.roundsCompleted)
+  const setMode = useGameStore((state) => state.setMode)
+  const setCurrentRound = useGameStore((state) => state.setCurrentRound)
+  const setUserAnswer = useGameStore((state) => state.setUserAnswer)
+  const resetGame = useGameStore((state) => state.resetGame)
+  const startTimeTrialTimer = useGameStore((state) => state.startTimeTrialTimer)
+  const stopTimer = useGameStore((state) => state.stopTimer)
+  const incrementRoundsCompleted = useGameStore((state) => state.incrementRoundsCompleted)
   
-  // Settings
-  const [precision, setPrecision] = useState<Precision>(0.5)
-  const [showDeckInfo, setShowDeckInfo] = useState(false)
+  const { precision, showDeckInfo, setPrecision, setShowDeckInfo } = useSettingsStore()
+  const { recordAnswer, recordTimeTrialScore } = useStatsStore()
+  
+  // Local state
+  const [feedback, setFeedback] = React.useState<{ isCorrect: boolean; message: string } | null>(null)
+  const [showSettings, setShowSettings] = React.useState(false)
 
-  // Generate initial round
-  useEffect(() => {
-    generateNewRound()
-  }, [precision])
-
-  const generateNewRound = () => {
+  // Generate new round
+  const generateNewRound = useCallback(() => {
     const newRound = generateGameRound(precision)
     setCurrentRound(newRound)
     setUserAnswer('')
+    // Reset correctness state for new round
     setFeedback(null)
-  }
+  }, [precision, setCurrentRound, setUserAnswer])
 
+  // Handle answer submission
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!currentRound || !userAnswer.trim()) return
+    if (!currentRound || !userAnswer.trim() || feedback) return
 
     const isCorrect = validateAnswer(userAnswer, currentRound.expectedTrueCount)
     
+    // Record stats
+    recordAnswer(isCorrect)
+    
+    // Set feedback
     setFeedback({
       isCorrect,
       message: isCorrect 
@@ -48,17 +63,60 @@ function App() {
         : `Incorrect. The true count is ${currentRound.expectedTrueCount}`
     })
 
-    // Auto-advance after 2 seconds
+    // Increment rounds for time trial
+    if (mode === 'timeTrialMode' && isGameActive) {
+      incrementRoundsCompleted()
+    }
+
+    // Faster feedback timing - advance quickly for correct answers
+    const delay = isCorrect ? 800 : 1500
     setTimeout(() => {
+      if (mode === 'timeTrialMode' && timeRemaining <= 0) {
+        // Time trial ended
+        recordTimeTrialScore(roundsCompleted)
+        stopTimer()
+        return
+      }
       generateNewRound()
-    }, 2000)
+    }, delay)
   }
 
+  // Handle mode change
+  const handleModeChange = (newMode: typeof mode) => {
+    setMode(newMode)
+    resetGame()
+    generateNewRound()
+  }
+
+  // Start time trial
+  const startTimeTrial = () => {
+    startTimeTrialTimer()
+    generateNewRound()
+  }
+
+  // Handle key press
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && userAnswer.trim() && !feedback) {
       handleSubmit(e as any)
     }
   }
+
+  // Generate initial round
+  useEffect(() => {
+    generateNewRound()
+  }, [generateNewRound])
+
+  // Time trial ended effect
+  useEffect(() => {
+    if (mode === 'timeTrialMode' && timeRemaining === 0 && isGameActive) {
+      recordTimeTrialScore(roundsCompleted)
+      stopTimer()
+      setFeedback({
+        isCorrect: false,
+        message: `Time's up! You completed ${roundsCompleted} rounds.`
+      })
+    }
+  }, [timeRemaining, isGameActive, mode, roundsCompleted, recordTimeTrialScore, stopTimer])
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
@@ -81,7 +139,7 @@ function App() {
                 <label className="block text-sm font-medium mb-1">Precision</label>
                 <select 
                   value={precision} 
-                  onChange={(e) => setPrecision(parseFloat(e.target.value) as Precision)}
+                  onChange={(e) => setPrecision(parseFloat(e.target.value) as any)}
                   className="w-full bg-gray-700 rounded px-2 py-1 text-sm"
                 >
                   <option value={0.5}>0.5 decks</option>
@@ -111,7 +169,33 @@ function App() {
         </h1>
         
         <div className="max-w-md md:max-w-2xl mx-auto">
-          {currentRound && (
+          {/* Mode Selector */}
+          <ModeSelector 
+            currentMode={mode}
+            onModeChange={handleModeChange}
+            isGameActive={isGameActive}
+          />
+
+          {/* Timer for Time Trial Mode */}
+          {mode === 'timeTrialMode' && (
+            <Timer 
+              timeRemaining={timeRemaining}
+              isActive={isGameActive}
+              className="mb-6"
+            />
+          )}
+
+          {/* Start Time Trial Button */}
+          {mode === 'timeTrialMode' && !isGameActive && timeRemaining === 60 && (
+            <div className="text-center mb-6">
+              <Button onClick={startTimeTrial} className="px-8 py-3 text-lg">
+                Start 60 Second Challenge
+              </Button>
+            </div>
+          )}
+
+          {/* Game Round */}
+          {currentRound && (mode === 'arcade' || isGameActive || timeRemaining === 0) && (
             <div className="bg-gray-800 rounded-lg p-4 md:p-6 mb-8">
               {/* Discard Tray */}
               <DiscardTray 
@@ -133,34 +217,43 @@ function App() {
                     <p>Decks Remaining: {currentRound.decksRemaining.toFixed(2)}</p>
                   </div>
                 )}
+
+                {/* Time Trial Score */}
+                {mode === 'timeTrialMode' && isGameActive && (
+                  <div className="text-sm text-green-400 mt-2">
+                    Score: {roundsCompleted}
+                  </div>
+                )}
               </div>
               
               {/* Answer Input */}
-              <form onSubmit={handleSubmit} className="text-center">
-                <div className="mb-4">
-                  <label className="block text-lg mb-2">What's the True Count?</label>
-                  <input
-                    type="number"
-                    value={userAnswer}
-                    onChange={(e) => setUserAnswer(e.target.value)}
-                    onKeyPress={handleKeyPress}
-                    disabled={!!feedback}
-                    className="w-24 md:w-32 text-center text-xl md:text-2xl p-2 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none"
-                    placeholder="?"
-                    inputMode="numeric"
-                  />
-                </div>
-                
-                {!feedback && (
-                  <Button 
-                    type="submit" 
-                    disabled={!userAnswer.trim()}
-                    className="px-6 py-2"
-                  >
-                    Submit
-                  </Button>
-                )}
-              </form>
+              {timeRemaining > 0 && (
+                <form onSubmit={handleSubmit} className="text-center">
+                  <div className="mb-4">
+                    <label className="block text-lg mb-2">What's the True Count?</label>
+                    <input
+                      type="number"
+                      value={userAnswer}
+                      onChange={(e) => setUserAnswer(e.target.value)}
+                      onKeyPress={handleKeyPress}
+                      disabled={!!feedback}
+                      className="w-24 md:w-32 text-center text-xl md:text-2xl p-2 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none"
+                      placeholder="?"
+                      inputMode="numeric"
+                    />
+                  </div>
+                  
+                  {!feedback && (
+                    <Button 
+                      type="submit" 
+                      disabled={!userAnswer.trim()}
+                      className="px-6 py-2"
+                    >
+                      Submit
+                    </Button>
+                  )}
+                </form>
+              )}
               
               {/* Feedback */}
               {feedback && (
@@ -170,7 +263,9 @@ function App() {
                     : 'bg-red-900 text-red-200'
                 }`}>
                   <p className="text-lg font-semibold">{feedback.message}</p>
-                  <p className="text-sm mt-1">Next round in a moment...</p>
+                  {mode === 'arcade' && (
+                    <p className="text-sm mt-1">Next round in a moment...</p>
+                  )}
                 </div>
               )}
             </div>

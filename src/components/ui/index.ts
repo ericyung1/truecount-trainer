@@ -1,5 +1,5 @@
-// UI components - placeholders for implementation phases
+// UI components
 export * from './DiscardTray'
 export * from './Button'
-export * from './Input'
-export * from './Modal'
+export * from './ModeSelector'
+export * from './Timer'

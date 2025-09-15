@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { generateGameRound, validatePrecision } from '../../src/core/domain/roundGenerator'
-import type { Precision } from '../../src/core/types'
+// import type { Precision } from '../../src/core/types'
 
 describe('generateGameRound', () => {
   describe('precision validation', () => {
