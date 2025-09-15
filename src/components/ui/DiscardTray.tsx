@@ -7,187 +7,198 @@ interface DiscardTrayProps {
   showLabel?: boolean
 }
 
-export const DiscardTray: React.FC<DiscardTrayProps> = ({ 
-  totalDecks, 
-  decksDiscarded, 
+export const DiscardTray: React.FC<DiscardTrayProps> = ({
+  totalDecks,
+  decksDiscarded,
   className = '',
-  showLabel = false
+  showLabel = false,
 }) => {
-  // Calculate the height of the card stack as a percentage
-  const stackHeightPercent = Math.max(0, Math.min(100, (decksDiscarded / totalDecks) * 100))
-  
-  // SVG dimensions
-  const width = 300
-  const height = 200
-  const trayDepth = 160
-  const trayWidth = 240
-  const baseHeight = 20
-  
-  // Card stack dimensions
-  const maxStackHeight = trayDepth - 40 // Leave some space at top and bottom
-  const currentStackHeight = (stackHeightPercent / 100) * maxStackHeight
-  
+  // ---------- VIEWBOX ----------
+  const W = 420
+  const H = 520
+
+  // ---------- GEOMETRY (stronger top-down, deeper right side) ----------
+  const tray = {
+    x: 120,
+    yTop: 110,
+    width: 190,
+    depth: 68,          // deeper right face -> closer to photo
+    height: 300,
+    wall: { fillOp: 0.10, strokeOp: 0.65, strokeW: 2.2 },
+  }
+  const yBottom = tray.yTop + tray.height
+
+  // Make the back edge rise more (stronger top-down)
+  const depthRise = 52
+
+  // Top rim
+  const topFL: [number, number] = [tray.x, tray.yTop]
+  const topFR: [number, number] = [tray.x + tray.width, tray.yTop]
+  const topBR: [number, number] = [tray.x + tray.width + tray.depth, tray.yTop - depthRise]
+  const topBL: [number, number] = [tray.x + tray.depth, tray.yTop - depthRise]
+
+  // Bottom footprint (directly under top; same X, +height in Y and with rise applied)
+  const botFL: [number, number] = [tray.x, yBottom]
+  const botFR: [number, number] = [tray.x + tray.width, yBottom]
+  const botBR: [number, number] = [tray.x + tray.width + tray.depth, yBottom - depthRise]
+  const botBL: [number, number] = [tray.x + tray.depth, yBottom - depthRise]
+
+  // ---------- CARD STACK ----------
+  const pct = Math.max(0, Math.min(1, decksDiscarded / Math.max(1, totalDecks)))
+  const headroom = 92
+  const stackMax = tray.height - headroom
+  const stackH   = pct * stackMax
+  const inset    = 12
+
+  const cardTopFrontY = yBottom - stackH
+
+  const ctFL: [number, number] = [tray.x + inset, cardTopFrontY]
+  const ctFR: [number, number] = [tray.x + tray.width - inset, cardTopFrontY]
+  const ctBR: [number, number] = [tray.x + tray.width + tray.depth - inset, cardTopFrontY - depthRise]
+  const ctBL: [number, number] = [tray.x + tray.depth + inset, cardTopFrontY - depthRise]
+
+  const cbFL: [number, number] = [ctFL[0], ctFL[1] + stackH]
+  const cbFR: [number, number] = [ctFR[0], ctFR[1] + stackH]
+  const cbBR: [number, number] = [ctBR[0], ctBR[1] + stackH]
+  const cbBL: [number, number] = [ctBL[0], ctBL[1] + stackH]
+
+  // ---------- BASE (attached; no lift) ----------
+  const baseThick = 32
+  const baseMarginFront = 12
+  const baseMarginRight = 10
+
+  const bTopFL: [number, number] = [botFL[0] - baseMarginFront, botFL[1]]
+  const bTopFR: [number, number] = [botFR[0] + baseMarginFront, botFR[1]]
+  const bTopBR: [number, number] = [botBR[0] + baseMarginRight, botBR[1]]
+  const bTopBL: [number, number] = [botBL[0] - baseMarginRight, botBL[1]]
+
+  const bBotFL: [number, number] = [bTopFL[0], bTopFL[1] + baseThick]
+  const bBotFR: [number, number] = [bTopFR[0], bTopFR[1] + baseThick]
+  const bBotBR: [number, number] = [bTopBR[0], bTopBR[1] + baseThick]
+  const bBotBL: [number, number] = [bTopBL[0], bTopBL[1] + baseThick]
+
+  // Shadow anchor = centroid of bottom base quad
+  const shadowCx =
+    (bBotFL[0] + bBotFR[0] + bBotBR[0] + bBotBL[0]) / 4
+  const shadowCy =
+    (bBotFL[1] + bBotFR[1] + bBotBR[1] + bBotBL[1]) / 4 + 2
+
+  // ---------- GLOBAL "PERSPECTIVE" TRANSFORM ----------
+  // Stronger tilt (skew + vertical compression). Same group wraps OBJECT + SHADOW.
+  const skewY = -22
+  const scaleY = 0.78
+  const transform = `skewY(${skewY}) scale(1, ${scaleY})`
+
   return (
     <div className={`flex justify-center ${className}`}>
-      <svg 
-        width={width} 
-        height={height} 
-        viewBox={`0 0 ${width} ${height}`}
-        className="drop-shadow-lg w-full max-w-sm md:max-w-md"
+      <svg
+        width={W}
+        height={H}
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full max-w-sm md:max-w-md"
         style={{ height: 'auto' }}
       >
-        {/* Gradient definitions */}
         <defs>
-          {/* Clear acrylic gradient */}
-          <linearGradient id="acrylicGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.3)" />
-            <stop offset="50%" stopColor="rgba(255,255,255,0.1)" />
-            <stop offset="100%" stopColor="rgba(200,200,200,0.2)" />
-          </linearGradient>
-          
-          {/* Base gradient */}
-          <linearGradient id="baseGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#4a4a4a" />
-            <stop offset="100%" stopColor="#2a2a2a" />
-          </linearGradient>
-          
-          {/* Card back pattern */}
-          <pattern id="cardBackPattern" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-            <rect width="20" height="20" fill="#8B0000" />
-            <path d="M10,2 L18,10 L10,18 L2,10 Z" fill="#DC143C" />
-            <path d="M10,6 L14,10 L10,14 L6,10 Z" fill="#FF6B6B" />
-          </pattern>
-          
-          {/* Card edge stripes pattern */}
-          <pattern id="cardEdgePattern" x="0" y="0" width="4" height="2" patternUnits="userSpaceOnUse">
-            <rect width="4" height="1" fill="#f0f0f0" />
-            <rect y="1" width="4" height="1" fill="#e0e0e0" />
-          </pattern>
-        </defs>
-        
-        {/* Tray base */}
-        <rect 
-          x={(width - trayWidth) / 2} 
-          y={height - baseHeight} 
-          width={trayWidth} 
-          height={baseHeight}
-          fill="url(#baseGradient)"
-          rx="4"
-        />
-        
-        {/* Left wall */}
-        <rect 
-          x={(width - trayWidth) / 2} 
-          y={height - baseHeight - trayDepth} 
-          width={8} 
-          height={trayDepth}
-          fill="url(#acrylicGradient)"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth="1"
-        />
-        
-        {/* Right wall */}
-        <rect 
-          x={(width - trayWidth) / 2 + trayWidth - 8} 
-          y={height - baseHeight - trayDepth} 
-          width={8} 
-          height={trayDepth}
-          fill="url(#acrylicGradient)"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth="1"
-        />
-        
-        {/* Back wall */}
-        <rect 
-          x={(width - trayWidth) / 2 + 8} 
-          y={height - baseHeight - trayDepth} 
-          width={trayWidth - 16} 
-          height={8}
-          fill="url(#acrylicGradient)"
-          stroke="rgba(255,255,255,0.4)"
-          strokeWidth="1"
-        />
-        
-        {/* Optional scale marks on left wall */}
-        {[1, 2, 3, 4, 5].map(deck => {
-          const markY = height - baseHeight - 20 - ((deck / totalDecks) * maxStackHeight)
-          return (
-            <g key={deck}>
-              <line
-                x1={(width - trayWidth) / 2 + 8}
-                y1={markY}
-                x2={(width - trayWidth) / 2 + 12}
-                y2={markY}
-                stroke="rgba(255,255,255,0.3)"
-                strokeWidth="1"
-              />
-              <text
-                x={(width - trayWidth) / 2 + 15}
-                y={markY + 3}
-                className="text-xs fill-gray-400 font-mono"
-                fontSize="10"
-              >
-                {deck}
-              </text>
-            </g>
-          )
-        })}
+          {/* Soft floor shadow */}
+          <filter id="softShadow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="b" />
+            <feOffset dy="4" result="o" />
+            <feComponentTransfer><feFuncA type="linear" slope="0.22" /></feComponentTransfer>
+            <feMerge><feMergeNode in="o" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
 
-        {/* Card stack (only render if there are discarded decks) */}
-        {decksDiscarded > 0 && (
-          <g>
-            {/* Card shadow for depth */}
-            <rect 
-              x={(width - trayWidth) / 2 + 22} 
-              y={height - baseHeight - 18 - currentStackHeight} 
-              width={trayWidth - 40} 
-              height={currentStackHeight}
-              fill="rgba(0,0,0,0.2)"
-            />
-            
-            {/* Card edges with horizontal stripes */}
-            <rect 
-              x={(width - trayWidth) / 2 + 20} 
-              y={height - baseHeight - 20 - currentStackHeight} 
-              width={trayWidth - 40} 
-              height={currentStackHeight}
-              fill="url(#cardEdgePattern)"
-              stroke="#d0d0d0"
-              strokeWidth="0.5"
-            />
-            
-            {/* Card back top with diamond pattern */}
-            <rect 
-              x={(width - trayWidth) / 2 + 20} 
-              y={height - baseHeight - 20 - currentStackHeight} 
-              width={trayWidth - 40} 
-              height={12}
-              fill="url(#cardBackPattern)"
-              stroke="#8B0000"
-              strokeWidth="1"
-              rx="2"
-            />
-            
-            {/* Highlight on card top for 3D effect */}
-            <rect 
-              x={(width - trayWidth) / 2 + 20} 
-              y={height - baseHeight - 20 - currentStackHeight} 
-              width={trayWidth - 40} 
-              height={3}
-              fill="rgba(255,255,255,0.2)"
-              rx="2"
-            />
+          {/* Base shading */}
+          <linearGradient id="baseShade" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1b1b1b" />
+            <stop offset="100%" stopColor="#0a0a0a" />
+          </linearGradient>
+
+          {/* Card patterns */}
+          <pattern id="cardBackPattern" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="#df2f2f" />
+            <path d="M0 4H8 M4 0V8" stroke="#fff" strokeWidth="1" opacity="0.95" />
+          </pattern>
+          <pattern id="edgeStripes" patternUnits="userSpaceOnUse" width="4" height="3">
+            <rect width="4" height="3" fill="#ececec" />
+            <rect y="1.5" width="4" height="1.5" fill="#dfbcbc" />
+          </pattern>
+
+          <style>{`
+            .acrylic-fill { fill: rgba(255,255,255,${tray.wall.fillOp}); }
+            .acrylic-stroke { stroke: rgba(255,255,255,${tray.wall.strokeOp}); stroke-width: ${tray.wall.strokeW}px; }
+            .rim-stroke { stroke: rgba(255,255,255,0.82); stroke-width: 2.4px; fill: none; }
+          `}</style>
+        </defs>
+
+        {/* Everything shares one transform so the base & shadow never separate */}
+        <g transform={transform}>
+          {/* Floor shadow, anchored to base bottom centroid */}
+          <ellipse
+            cx={shadowCx}
+            cy={shadowCy + 18}
+            rx="150"
+            ry="30"
+            fill="black"
+            opacity="0.28"
+            filter="url(#softShadow)"
+          />
+
+          {/* BASE */}
+          <g id="base">
+            {/* top face */}
+            <path d={`M${bTopFL} L${bTopFR} L${bTopBR} L${bTopBL} Z`} fill="url(#baseShade)" />
+            {/* front face */}
+            <path d={`M${bTopFL} L${bTopFR} L${bBotFR} L${bBotFL} Z`} fill="#101010" />
+            {/* right face */}
+            <path d={`M${bTopFR} L${bTopBR} L${bBotBR} L${bBotFR} Z`} fill="#0c0c0c" />
+            {/* left/back face for thickness */}
+            <path d={`M${bTopBL} L${bTopFL} L${bBotFL} L${bBotBL} Z`} fill="#0c0c0c" />
           </g>
-        )}
-        
-        {/* Tray label (optional) */}
+
+          {/* TRAY (acrylic) */}
+          <g id="tray">
+            {/* Front wall */}
+            <path className="acrylic-fill acrylic-stroke"
+              d={`M${topFL} L${topFR} L${botFR} L${botFL} Z`} />
+            {/* Right wall */}
+            <path className="acrylic-fill acrylic-stroke"
+              d={`M${topFR} L${topBR} L${botBR} L${botFR} Z`} />
+            {/* Back edge hint + top rim (asym, photo-like) */}
+            <path d={`M${topFL} L${topBL}`} className="rim-stroke" opacity="0.38"/>
+            <path d={`M${topFL} L${topFR} L${topBR} L${topBL} Z`} className="rim-stroke"/>
+
+            {/* Interior refraction lines */}
+            <path d={`M${tray.x + 32} ${tray.yTop} L${tray.x + 32} ${yBottom - 8}`} className="acrylic-stroke" opacity="0.22" />
+            <path d={`M${tray.x + tray.width - 28} ${tray.yTop} L${tray.x + tray.width - 28} ${yBottom - 6}`} className="acrylic-stroke" opacity="0.22" />
+          </g>
+
+          {/* CARDS */}
+          {decksDiscarded > 0 && (
+            <g id="cards">
+              {/* Top plane */}
+              <polygon fill="url(#cardBackPattern)" points={`${ctFL} ${ctFR} ${ctBR} ${ctBL}`} />
+              {/* Front face */}
+              <path fill="url(#edgeStripes)" d={`M${ctFL} L${ctFR} L${cbFR} L${cbFL} Z`} />
+              {/* Right face */}
+              <path fill="url(#edgeStripes)" d={`M${ctFR} L${ctBR} L${cbBR} L${cbFR} Z`} />
+              {/* Subtle bevel highlight */}
+              <polyline points={`${ctFL} ${ctBL} ${ctBR}`} className="rim-stroke" opacity="0.32"/>
+            </g>
+          )}
+
+          {/* Upper acrylic band above cards for depth */}
+          <path
+            d={`M${topFL} L${topFR} L${topFR[0]} ${Math.min(ctFL[1]-depthRise-8, tray.yTop+74)} L${topFL[0]} ${Math.min(ctFL[1]-depthRise-8, tray.yTop+74)} Z`}
+            className="acrylic-fill" opacity="0.08"
+          />
+          <path
+            d={`M${topFR} L${topBR} L${topBR[0]} ${Math.min(ctFR[1]-depthRise-10, tray.yTop+46)} L${topFR[0]} ${Math.min(ctFR[1]-depthRise-2, tray.yTop+86)} Z`}
+            className="acrylic-fill" opacity="0.10"
+          />
+        </g>
+
         {showLabel && (
-          <text 
-            x={width / 2} 
-            y={height - 5} 
-            textAnchor="middle" 
-            className="text-xs fill-gray-500 font-mono"
-          >
+          <text x={W / 2} y={H - 8} textAnchor="middle" className="text-[10px] fill-gray-400 font-mono">
             {decksDiscarded.toFixed(2)} / {totalDecks} decks
           </text>
         )}
