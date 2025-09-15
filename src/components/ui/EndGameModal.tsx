@@ -22,7 +22,7 @@ export const EndGameModal: React.FC<EndGameModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg p-6 md:p-8 max-w-md w-full mx-4 text-center">
+      <div className="bg-gray-800 rounded-lg p-6 md:p-8 max-w-md w-full mx-4 text-center max-h-[90vh] overflow-y-auto">
         <div className="mb-6">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">
             Time's Up!

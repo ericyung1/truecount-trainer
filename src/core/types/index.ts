@@ -14,14 +14,25 @@ export interface GameStats {
   correctAttempts: number;
   currentStreak: number;
   longestStreak: number;
-  timeTrialBest: number; // best score in 60s mode
+  timeTrialBest30s: number; // best score in 30s mode
+  timeTrialBest60s: number; // best score in 60s mode
   accuracy: number; // calculated property
+  // Difficulty-specific stats
+  difficultyStats: {
+    easy: { attempts: number; correct: number; };
+    medium: { attempts: number; correct: number; };
+    hard: { attempts: number; correct: number; };
+  };
 }
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export interface AppSettings {
   precision: Precision;
+  difficulty: Difficulty;
   soundEnabled: boolean;
   theme: 'dark' | 'light';
+  showDeckInfo: boolean;
 }
 
 export type GameMode = 'arcade' | 'timeTrialMode';

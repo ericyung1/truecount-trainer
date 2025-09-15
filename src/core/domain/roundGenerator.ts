@@ -1,4 +1,4 @@
-import type { Precision, GameRound } from '../types'
+import type { Precision, GameRound, Difficulty } from '../types'
 import { calculateTrueCount, calculateRemainingDecks } from './trueCount'
 
 /**
@@ -23,11 +23,27 @@ function generatePrecisionNumber(min: number, max: number, precision: Precision)
 }
 
 /**
- * Generate a random running count (typically between -20 and +20)
- * @returns Random running count
+ * Get the running count range based on difficulty level
+ * @param difficulty - Easy (±10), Medium (±20), Hard (±30)
+ * @returns Max absolute value for running count
  */
-function generateRunningCount(): number {
-  return Math.floor(Math.random() * 41) - 20 // Range: -20 to +20
+function getRunningCountRange(difficulty: Difficulty): number {
+  switch (difficulty) {
+    case 'easy': return 10   // -10 to +10
+    case 'medium': return 20 // -20 to +20  
+    case 'hard': return 30   // -30 to +30
+    default: return 20
+  }
+}
+
+/**
+ * Generate a random running count based on difficulty
+ * @param difficulty - Difficulty level affecting range
+ * @returns Random running count within difficulty range
+ */
+function generateRunningCount(difficulty: Difficulty): number {
+  const range = getRunningCountRange(difficulty)
+  return Math.floor(Math.random() * (range * 2 + 1)) - range
 }
 
 /**
@@ -44,10 +60,11 @@ function generateDecksDiscarded(precision: Precision): number {
 /**
  * Generate a complete game round with random values
  * @param precision - Precision for deck calculations
+ * @param difficulty - Difficulty level affecting running count range
  * @returns Complete GameRound object
  */
-export function generateGameRound(precision: Precision): GameRound {
-  const runningCount = generateRunningCount()
+export function generateGameRound(precision: Precision, difficulty: Difficulty = 'medium'): GameRound {
+  const runningCount = generateRunningCount(difficulty)
   const decksDiscarded = generateDecksDiscarded(precision)
   const decksRemaining = calculateRemainingDecks(TOTAL_DECKS, decksDiscarded)
   const expectedTrueCount = calculateTrueCount(runningCount, decksRemaining)
