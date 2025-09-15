@@ -56,7 +56,7 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   const cbFL: [number, number] = [ctFL[0], ctFL[1] + stackH]
   const cbFR: [number, number] = [ctFR[0], ctFR[1] + stackH]
   const cbBR: [number, number] = [ctBR[0], ctBR[1] + stackH]
-  const cbBL: [number, number] = [ctBL[0], ctBL[1] + stackH]
+  // cbBL not used in current rendering but kept for completeness
 
   // ---------- BASE ----------
   const baseThick = 20
