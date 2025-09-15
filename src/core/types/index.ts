@@ -33,6 +33,8 @@ export interface GameState {
   isAnswerSubmitted: boolean;
   isCorrect: boolean | null;
   timeRemaining: number; // for time trial mode
-  roundsCompleted: number;
+  timeTrialDuration: number; // original duration (30 or 60)
+  roundsCompleted: number; // total rounds attempted
+  score: number; // correct answers only
   isGameActive: boolean;
 }

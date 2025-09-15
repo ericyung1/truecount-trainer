@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback } from 'react'
-import { DiscardTray, ModeSelector, Timer } from './components/ui'
+import { DiscardTray, ModeSelector, Timer, EndGameModal, TimeTrialStart } from './components/ui'
 import { Button } from './components/ui/Button'
 import { generateGameRound } from './core/domain/roundGenerator'
 import { validateAnswer } from './core/domain/gameLogic'
@@ -20,7 +20,9 @@ function App() {
   const userAnswer = useGameStore((state) => state.userAnswer)
   const isGameActive = useGameStore((state) => state.isGameActive)
   const timeRemaining = useGameStore((state) => state.timeRemaining)
+  const timeTrialDuration = useGameStore((state) => state.timeTrialDuration)
   const roundsCompleted = useGameStore((state) => state.roundsCompleted)
+  const score = useGameStore((state) => state.score)
   const setMode = useGameStore((state) => state.setMode)
   const setCurrentRound = useGameStore((state) => state.setCurrentRound)
   const setUserAnswer = useGameStore((state) => state.setUserAnswer)
@@ -28,6 +30,7 @@ function App() {
   const startTimeTrialTimer = useGameStore((state) => state.startTimeTrialTimer)
   const stopTimer = useGameStore((state) => state.stopTimer)
   const incrementRoundsCompleted = useGameStore((state) => state.incrementRoundsCompleted)
+  const incrementScore = useGameStore((state) => state.incrementScore)
   
   const { precision, showDeckInfo, setPrecision, setShowDeckInfo } = useSettingsStore()
   const { recordAnswer, recordTimeTrialScore } = useStatsStore()
@@ -35,6 +38,7 @@ function App() {
   // Local state
   const [feedback, setFeedback] = React.useState<{ isCorrect: boolean; message: string } | null>(null)
   const [showSettings, setShowSettings] = React.useState(false)
+  const [showEndGameModal, setShowEndGameModal] = React.useState(false)
 
   // Generate new round
   const generateNewRound = useCallback(() => {
@@ -63,18 +67,22 @@ function App() {
         : `Incorrect. The true count is ${currentRound.expectedTrueCount}`
     })
 
-    // Increment rounds for time trial
+    // Increment rounds and score for time trial
     if (mode === 'timeTrialMode' && isGameActive) {
-      incrementRoundsCompleted()
+      incrementRoundsCompleted() // Track total attempts
+      if (isCorrect) {
+        incrementScore() // Only increment score for correct answers
+      }
     }
 
     // Faster feedback timing - advance quickly for correct answers
     const delay = isCorrect ? 800 : 1500
     setTimeout(() => {
       if (mode === 'timeTrialMode' && timeRemaining <= 0) {
-        // Time trial ended
-        recordTimeTrialScore(roundsCompleted)
+        // Time trial ended - record the score (correct answers) not rounds
+        recordTimeTrialScore(score)
         stopTimer()
+        setShowEndGameModal(true)
         return
       }
       generateNewRound()
@@ -88,17 +96,37 @@ function App() {
     generateNewRound()
   }
 
-  // Start time trial
-  const startTimeTrial = () => {
-    startTimeTrialTimer()
+  // Start time trial with duration
+  const startTimeTrial = (duration: number = 60) => {
+    startTimeTrialTimer(duration)
     generateNewRound()
   }
+
+  // Handle specific duration starts
+  const handleStart30 = () => startTimeTrial(30)
+  const handleStart60 = () => startTimeTrial(60)
 
   // Handle key press
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && userAnswer.trim() && !feedback) {
       handleSubmit(e as any)
     }
+  }
+
+  // Handle end game modal actions
+  const handlePlayAgain = () => {
+    setShowEndGameModal(false)
+    setFeedback(null)
+    // Restart with the same duration that just finished
+    startTimeTrial(timeTrialDuration)
+  }
+
+  const handleBackToMenu = () => {
+    setShowEndGameModal(false)
+    setFeedback(null)
+    setMode('arcade')
+    resetGame()
+    generateNewRound()
   }
 
   // Generate initial round
@@ -109,14 +137,12 @@ function App() {
   // Time trial ended effect
   useEffect(() => {
     if (mode === 'timeTrialMode' && timeRemaining === 0 && isGameActive) {
-      recordTimeTrialScore(roundsCompleted)
+      recordTimeTrialScore(score)
       stopTimer()
-      setFeedback({
-        isCorrect: false,
-        message: `Time's up! You completed ${roundsCompleted} rounds.`
-      })
+      setShowEndGameModal(true)
+      setFeedback(null) // Clear any existing feedback
     }
-  }, [timeRemaining, isGameActive, mode, roundsCompleted, recordTimeTrialScore, stopTimer])
+  }, [timeRemaining, isGameActive, mode, score, recordTimeTrialScore, stopTimer])
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
@@ -185,12 +211,14 @@ function App() {
             />
           )}
 
-          {/* Start Time Trial Button */}
-          {mode === 'timeTrialMode' && !isGameActive && timeRemaining === 60 && (
-            <div className="text-center mb-6">
-              <Button onClick={startTimeTrial} className="px-8 py-3 text-lg">
-                Start 60 Second Challenge
-              </Button>
+          {/* Time Trial Start Screen */}
+          {mode === 'timeTrialMode' && !isGameActive && timeRemaining === timeTrialDuration && (
+            <div className="mb-6">
+              <TimeTrialStart
+                onStart30={handleStart30}
+                onStart60={handleStart60}
+                onBackToArcade={() => handleModeChange('arcade')}
+              />
             </div>
           )}
 
@@ -221,7 +249,7 @@ function App() {
                 {/* Time Trial Score */}
                 {mode === 'timeTrialMode' && isGameActive && (
                   <div className="text-sm text-green-400 mt-2">
-                    Score: {roundsCompleted}
+                    Score: {score}
                   </div>
                 )}
               </div>
@@ -272,6 +300,16 @@ function App() {
           )}
         </div>
       </div>
+
+      {/* End Game Modal */}
+      <EndGameModal
+        isOpen={showEndGameModal}
+        score={score}
+        totalRounds={roundsCompleted}
+        accuracy={roundsCompleted > 0 ? Math.round((score / roundsCompleted) * 100) : 0}
+        onPlayAgain={handlePlayAgain}
+        onBackToMenu={handleBackToMenu}
+      />
     </div>
   )
 }

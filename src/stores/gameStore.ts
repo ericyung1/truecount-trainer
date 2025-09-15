@@ -7,10 +7,11 @@ interface GameStore extends GameState {
   setUserAnswer: (answer: string) => void
   submitAnswer: () => void
   setCorrectness: (isCorrect: boolean) => void
-  startTimeTrialTimer: () => void
+  startTimeTrialTimer: (duration?: number) => void
   stopTimer: () => void
   resetGame: () => void
   incrementRoundsCompleted: () => void
+  incrementScore: () => void
 }
 
 const initialState: GameState = {
@@ -20,7 +21,9 @@ const initialState: GameState = {
   isAnswerSubmitted: false,
   isCorrect: null,
   timeRemaining: 60,
+  timeTrialDuration: 60,
   roundsCompleted: 0,
+  score: 0,
   isGameActive: false,
 }
 
@@ -41,8 +44,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     roundsCompleted: state.roundsCompleted + 1 
   })),
   
-  startTimeTrialTimer: () => {
-    set({ isGameActive: true, timeRemaining: 60, roundsCompleted: 0 })
+  incrementScore: () => set((state) => ({ 
+    score: state.score + 1 
+  })),
+  
+  startTimeTrialTimer: (duration = 60) => {
+    set({ isGameActive: true, timeRemaining: duration, timeTrialDuration: duration, roundsCompleted: 0, score: 0 })
     
     const timer = setInterval(() => {
       const { timeRemaining, isGameActive } = get()

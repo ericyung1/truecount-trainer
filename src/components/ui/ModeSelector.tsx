@@ -34,7 +34,7 @@ export const ModeSelector: React.FC<ModeSelectorProps> = ({
             : 'text-gray-400 hover:text-white hover:bg-gray-700'
         } ${isGameActive ? 'opacity-50 cursor-not-allowed' : ''}`}
       >
-        ⏱️ Time Trial (60s)
+        ⏱️ Time Trial
       </button>
     </div>
   )
