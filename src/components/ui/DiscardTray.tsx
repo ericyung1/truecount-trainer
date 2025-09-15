@@ -17,12 +17,12 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   const W = 420
   const H = 520
 
-  // ---------- GEOMETRY (stronger top-down, deeper right side) ----------
+  // ---------- GEOMETRY (stronger top-down, deeper left side - mirrored) ----------
   const tray = {
-    x: 120,
+    x: 90,              // moved right to center better
     yTop: 110,
     width: 190,
-    depth: 68,          // deeper right face -> closer to photo
+    depth: 68,          // deeper left face now (mirrored)
     height: 300,
     wall: { fillOp: 0.10, strokeOp: 0.65, strokeW: 2.2 },
   }
@@ -31,17 +31,17 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   // Make the back edge rise more (stronger top-down)
   const depthRise = 52
 
-  // Top rim
-  const topFL: [number, number] = [tray.x, tray.yTop]
-  const topFR: [number, number] = [tray.x + tray.width, tray.yTop]
-  const topBR: [number, number] = [tray.x + tray.width + tray.depth, tray.yTop - depthRise]
-  const topBL: [number, number] = [tray.x + tray.depth, tray.yTop - depthRise]
+  // Top rim (mirrored - depth now goes to the left)
+  const topFL: [number, number] = [tray.x - tray.depth, tray.yTop - depthRise]
+  const topFR: [number, number] = [tray.x, tray.yTop]
+  const topBR: [number, number] = [tray.x + tray.width, tray.yTop]
+  const topBL: [number, number] = [tray.x + tray.width - tray.depth, tray.yTop - depthRise]
 
-  // Bottom footprint (directly under top; same X, +height in Y and with rise applied)
-  const botFL: [number, number] = [tray.x, yBottom]
-  const botFR: [number, number] = [tray.x + tray.width, yBottom]
-  const botBR: [number, number] = [tray.x + tray.width + tray.depth, yBottom - depthRise]
-  const botBL: [number, number] = [tray.x + tray.depth, yBottom - depthRise]
+  // Bottom footprint (mirrored - directly under top; same X, +height in Y and with rise applied)
+  const botFL: [number, number] = [tray.x - tray.depth, yBottom - depthRise]
+  const botFR: [number, number] = [tray.x, yBottom]
+  const botBR: [number, number] = [tray.x + tray.width, yBottom]
+  const botBL: [number, number] = [tray.x + tray.width - tray.depth, yBottom - depthRise]
 
   // ---------- CARD STACK ----------
   const pct = Math.max(0, Math.min(1, decksDiscarded / Math.max(1, totalDecks)))
@@ -52,10 +52,10 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 
   const cardTopFrontY = yBottom - stackH
 
-  const ctFL: [number, number] = [tray.x + inset, cardTopFrontY]
-  const ctFR: [number, number] = [tray.x + tray.width - inset, cardTopFrontY]
-  const ctBR: [number, number] = [tray.x + tray.width + tray.depth - inset, cardTopFrontY - depthRise]
-  const ctBL: [number, number] = [tray.x + tray.depth + inset, cardTopFrontY - depthRise]
+  const ctFL: [number, number] = [tray.x - tray.depth + inset, cardTopFrontY - depthRise]
+  const ctFR: [number, number] = [tray.x + inset, cardTopFrontY]
+  const ctBR: [number, number] = [tray.x + tray.width - inset, cardTopFrontY]
+  const ctBL: [number, number] = [tray.x + tray.width - tray.depth - inset, cardTopFrontY - depthRise]
 
   const cbFL: [number, number] = [ctFL[0], ctFL[1] + stackH]
   const cbFR: [number, number] = [ctFR[0], ctFR[1] + stackH]
@@ -67,10 +67,10 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
   const baseMarginFront = 12
   const baseMarginRight = 10
 
-  const bTopFL: [number, number] = [botFL[0] - baseMarginFront, botFL[1]]
-  const bTopFR: [number, number] = [botFR[0] + baseMarginFront, botFR[1]]
-  const bTopBR: [number, number] = [botBR[0] + baseMarginRight, botBR[1]]
-  const bTopBL: [number, number] = [botBL[0] - baseMarginRight, botBL[1]]
+  const bTopFL: [number, number] = [botFL[0] - baseMarginRight, botFL[1]]
+  const bTopFR: [number, number] = [botFR[0] - baseMarginFront, botFR[1]]
+  const bTopBR: [number, number] = [botBR[0] + baseMarginFront, botBR[1]]
+  const bTopBL: [number, number] = [botBL[0] + baseMarginRight, botBL[1]]
 
   const bBotFL: [number, number] = [bTopFL[0], bTopFL[1] + baseThick]
   const bBotFR: [number, number] = [bTopFR[0], bTopFR[1] + baseThick]
@@ -157,17 +157,17 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
 
           {/* TRAY (acrylic) */}
           <g id="tray">
-            {/* Front wall */}
-            <path className="acrylic-fill acrylic-stroke"
-              d={`M${topFL} L${topFR} L${botFR} L${botFL} Z`} />
-            {/* Right wall */}
+            {/* Front wall (now right side) */}
             <path className="acrylic-fill acrylic-stroke"
               d={`M${topFR} L${topBR} L${botBR} L${botFR} Z`} />
-            {/* Back edge hint + top rim (asym, photo-like) */}
-            <path d={`M${topFL} L${topBL}`} className="rim-stroke" opacity="0.38"/>
+            {/* Left wall (now the deep side) */}
+            <path className="acrylic-fill acrylic-stroke"
+              d={`M${topFL} L${topFR} L${botFR} L${botFL} Z`} />
+            {/* Back edge hint + top rim (mirrored, photo-like) */}
+            <path d={`M${topBR} L${topBL}`} className="rim-stroke" opacity="0.38"/>
             <path d={`M${topFL} L${topFR} L${topBR} L${topBL} Z`} className="rim-stroke"/>
 
-            {/* Interior refraction lines */}
+            {/* Interior refraction lines (mirrored) */}
             <path d={`M${tray.x + 32} ${tray.yTop} L${tray.x + 32} ${yBottom - 8}`} className="acrylic-stroke" opacity="0.22" />
             <path d={`M${tray.x + tray.width - 28} ${tray.yTop} L${tray.x + tray.width - 28} ${yBottom - 6}`} className="acrylic-stroke" opacity="0.22" />
           </g>
@@ -177,22 +177,22 @@ export const DiscardTray: React.FC<DiscardTrayProps> = ({
             <g id="cards">
               {/* Top plane */}
               <polygon fill="url(#cardBackPattern)" points={`${ctFL} ${ctFR} ${ctBR} ${ctBL}`} />
-              {/* Front face */}
-              <path fill="url(#edgeStripes)" d={`M${ctFL} L${ctFR} L${cbFR} L${cbFL} Z`} />
-              {/* Right face */}
+              {/* Front face (now right side) */}
               <path fill="url(#edgeStripes)" d={`M${ctFR} L${ctBR} L${cbBR} L${cbFR} Z`} />
+              {/* Left face (now the deep side) */}
+              <path fill="url(#edgeStripes)" d={`M${ctFL} L${ctFR} L${cbFR} L${cbFL} Z`} />
               {/* Subtle bevel highlight */}
-              <polyline points={`${ctFL} ${ctBL} ${ctBR}`} className="rim-stroke" opacity="0.32"/>
+              <polyline points={`${ctFR} L${ctFL} L${ctBL}`} className="rim-stroke" opacity="0.32"/>
             </g>
           )}
 
-          {/* Upper acrylic band above cards for depth */}
+          {/* Upper acrylic band above cards for depth (mirrored) */}
           <path
-            d={`M${topFL} L${topFR} L${topFR[0]} ${Math.min(ctFL[1]-depthRise-8, tray.yTop+74)} L${topFL[0]} ${Math.min(ctFL[1]-depthRise-8, tray.yTop+74)} Z`}
+            d={`M${topFR} L${topBR} L${topBR[0]} ${Math.min(ctFR[1]-8, tray.yTop+74)} L${topFR[0]} ${Math.min(ctFR[1]-8, tray.yTop+74)} Z`}
             className="acrylic-fill" opacity="0.08"
           />
           <path
-            d={`M${topFR} L${topBR} L${topBR[0]} ${Math.min(ctFR[1]-depthRise-10, tray.yTop+46)} L${topFR[0]} ${Math.min(ctFR[1]-depthRise-2, tray.yTop+86)} Z`}
+            d={`M${topFL} L${topFR} L${topFR[0]} ${Math.min(ctFL[1]-depthRise-2, tray.yTop+86)} L${topFL[0]} ${Math.min(ctFL[1]-depthRise-10, tray.yTop+46)} Z`}
             className="acrylic-fill" opacity="0.10"
           />
         </g>
