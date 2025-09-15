@@ -250,8 +250,8 @@ function App() {
         )}
       </div>
 
-      <div className="container mx-auto px-4 py-8 pb-safe">
-        <h1 className="text-2xl md:text-4xl font-bold text-center mb-6 md:mb-8 px-2">
+      <div className="container mx-auto px-4 py-4 md:py-6 pb-safe">
+        <h1 className="text-2xl md:text-4xl font-bold text-center mb-4 md:mb-6 px-2">
           Blackjack True Count Trainer
         </h1>
         
@@ -285,23 +285,23 @@ function App() {
 
           {/* Game Round */}
           {currentRound && (mode === 'arcade' || isGameActive || timeRemaining === 0) && (
-            <div className="bg-gray-800 rounded-lg p-4 md:p-6 mb-8">
+            <div className="bg-gray-800 rounded-lg p-3 md:p-4 pb-4 md:pb-6 mb-8 md:mb-16">
               {/* Discard Tray */}
               <DiscardTray 
                 totalDecks={6}
                 decksDiscarded={currentRound.decksDiscarded}
-                className="mb-6"
+                className="mb-3"
               />
               
               {/* Running Count Display */}
-              <div className="text-center mb-6">
-                <p className="text-lg md:text-xl mb-2">
+              <div className="text-center mb-3">
+                <p className="text-lg md:text-xl mb-1">
                   <span className="text-blue-400">Running Count:</span> 
                   <span className="text-3xl md:text-4xl font-bold ml-2">{currentRound.runningCount}</span>
                 </p>
                 
                 {showDeckInfo && (
-                  <div className="text-sm text-gray-400">
+                  <div className="text-sm text-gray-400 mb-3">
                     <p>Decks Discarded: {currentRound.decksDiscarded.toFixed(2)}</p>
                     <p>Decks Remaining: {currentRound.decksRemaining.toFixed(2)}</p>
                   </div>
@@ -320,34 +320,50 @@ function App() {
                 <form onSubmit={handleSubmit} className="text-center">
                   <div className="mb-4">
                     <label className="block text-lg mb-2">What's the True Count?</label>
-                    <input
-                      type="number"
-                      value={userAnswer}
-                      onChange={(e) => setUserAnswer(e.target.value)}
-                      onKeyPress={handleKeyPress}
-                      disabled={!!feedback}
-                      className="w-28 md:w-32 text-center text-xl md:text-2xl p-3 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none min-h-[44px]"
-                      placeholder="?"
-                      inputMode="numeric"
-                      aria-label="Enter your true count answer"
-                    />
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const num = userAnswer.replace('-', '');
+                          setUserAnswer(userAnswer.startsWith('-') ? num : '-' + num);
+                        }}
+                        disabled={!!feedback}
+                        className="w-10 h-10 bg-gray-600 hover:bg-gray-500 text-white rounded text-sm min-h-[44px] flex items-center justify-center disabled:opacity-50"
+                        aria-label="Toggle positive/negative"
+                      >
+                        +/−
+                      </button>
+                      <input
+                        type="text"
+                        value={userAnswer}
+                        onChange={(e) => setUserAnswer(e.target.value)}
+                        onKeyPress={handleKeyPress}
+                        disabled={!!feedback}
+                        className="w-28 md:w-32 text-center text-xl md:text-2xl p-3 rounded bg-gray-700 border border-gray-600 focus:border-blue-500 focus:outline-none min-h-[44px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        placeholder=""
+                        inputMode="decimal"
+                        aria-label="Enter your true count answer"
+                      />
+                    </div>
                   </div>
                   
                   {!feedback && (
-                    <Button 
-                      type="submit" 
-                      disabled={!userAnswer.trim()}
-                      className="px-6 py-2"
-                    >
-                      Submit
-                    </Button>
+                    <div className="flex justify-center">
+                      <Button 
+                        type="submit" 
+                        disabled={!userAnswer.trim()}
+                        className="px-6 py-2"
+                      >
+                        Submit
+                      </Button>
+                    </div>
                   )}
                 </form>
               )}
               
               {/* Feedback */}
               {feedback && (
-                <div className={`text-center mt-4 p-3 rounded ${
+                <div className={`text-center mt-4 mb-2 p-3 rounded ${
                   feedback.isCorrect 
                     ? 'bg-green-900 text-green-200' 
                     : 'bg-red-900 text-red-200'
