@@ -71,15 +71,6 @@ npm run build        # Build for production
 - **Local stats tracking** (accuracy, streaks, personal bests)
 - **Stylized SVG discard tray** that grows vertically with discarded decks
 
-## Implementation Phases
-
-- ✅ **Phase 1**: Project structure and configuration
-- 🔄 **Phase 2**: Core domain logic + unit tests
-- 📋 **Phase 3**: SVG DiscardTray component
-- 📋 **Phase 4**: Game modes and UX flow
-- 📋 **Phase 5**: Settings and stats with persistence
-- 📋 **Phase 6**: Polish and deploy readiness
-
 ## Domain Rules
 
 ### True Count Calculation
